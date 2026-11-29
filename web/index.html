@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Full-Stack</title>
+</head>
+<body>
+  <h1>Full-Stack</h1>
+  <p id="msg">Loading...</p>
+  <script>
+    fetch("${api_url}/hello")
+      .then(r => r.json())
+      .then(d => document.getElementById("msg").textContent = d.message)
+      .catch(e => document.getElementById("msg").textContent = "Error: " + e);
+  </script>
+</body>
+</html>

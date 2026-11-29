@@ -1,0 +1,42 @@
+name: cicd
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # Pull request: checks only (no AWS)
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4.0.1
+      - run: terraform -chdir=infra fmt -check
+      - run: terraform -chdir=infra init -backend=false
+      - run: terraform -chdir=infra validate
+
+  # Push to main: terraform apply (also uploads index.html)
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - uses: hashicorp/setup-terraform@v4.0.1
+
+      - name: terraform apply
+        run: |
+          terraform -chdir=infra init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+          terraform -chdir=infra apply -auto-approve
